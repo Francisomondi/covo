@@ -5,15 +5,11 @@ export const getAdminMenus = async () => {
   return data;
 };
 
+
 export const uploadMenu = async (formData) => {
   const { data } = await axiosInstance.post(
     "/admin/menus",
-    formData,
-    {
-      headers: {
-        "Content-Type": "multipart/form-data",
-      },
-    }
+    formData
   );
 
   return data;
