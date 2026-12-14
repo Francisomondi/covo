@@ -176,11 +176,15 @@ const AdminDashboard = () => {
       if (fileInput) fileInput.value = "";
 
       await loadMenus();
-    } catch (err) {
+    } catch (error) {
+      console.error("UPLOAD FAILED:", error);
+
       setError(
-        err.response?.data?.message ||
-          "Menu upload failed. Please try again."
+        error.response?.data?.message ||
+        error.message ||
+        "Menu upload failed. Please try again."
       );
+    }
     } finally {
       setSubmitting(false);
     }
