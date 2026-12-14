@@ -8,7 +8,7 @@ const startServer = async () => {
 
     const server = app.listen(env.PORT, () => {
       console.log(
-        `Nightclub Menu API running on port ${env.PORT}`
+        `covo Menu API running on port ${env.PORT}`
       );
     });
 

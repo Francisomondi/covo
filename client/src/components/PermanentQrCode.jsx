@@ -104,7 +104,7 @@ const PermanentQrCode = () => {
         <div>
           <h2>Permanent Menu QR Code</h2>
           <p>
-            One QR code for customers to access all COVO NBO menus.
+            One QR code for customers to access all covo NBO menus.
           </p>
         </div>
 
@@ -202,7 +202,7 @@ const PermanentQrCode = () => {
       {/* Dedicated print layout */}
       <div className="qr-print-sheet">
         <img
-          src="/images/covo-logo.jpg"
+          src="/images/covo.jfif"
           alt="COVO NBO"
           className="qr-print-logo"
         />

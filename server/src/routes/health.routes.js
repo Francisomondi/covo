@@ -10,7 +10,7 @@ router.get("/", (req, res) => {
   return res.status(databaseConnected ? 200 : 503).json({
     success: databaseConnected,
     message: databaseConnected
-      ? "Nightclub Menu API is running."
+      ? "Covo Menu API is running."
       : "Database connection unavailable.",
     database: databaseConnected ? "connected" : "disconnected",
   });
