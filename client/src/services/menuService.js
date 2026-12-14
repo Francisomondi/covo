@@ -7,12 +7,23 @@ export const getAdminMenus = async () => {
 
 
 export const uploadMenu = async (formData) => {
-  const { data } = await axiosInstance.post(
-    "/admin/menus",
-    formData
-  );
+  try {
+    const { data } = await axiosInstance.post(
+      "/admin/menus",
+      formData
+    );
 
-  return data;
+    return data;
+  } catch (error) {
+    console.error("MENU UPLOAD ERROR:", {
+      message: error.message,
+      status: error.response?.status,
+      response: error.response?.data,
+      code: error.code,
+    });
+
+    throw error;
+  }
 };
 
 export const previewMenu = async (menuId) => {
