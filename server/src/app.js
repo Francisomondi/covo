@@ -2,7 +2,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import menuRoutes from "./routes/menu.routes.js";
 import publicMenuRoutes from "./routes/publicMenu.routes.js";
 
@@ -13,6 +13,27 @@ import healthRoutes from "./routes/health.routes.js";
 
 const app = express();
 app.set("trust proxy", 1);
+
+app.use((req, res, next) => {
+  console.log(`[REQUEST] ${req.method} ${req.originalUrl}`);
+
+  res.on("finish", () => {
+    console.log(
+      `[RESPONSE] ${req.method} ${req.originalUrl} - ${res.statusCode}`
+    );
+  });
+
+  res.on("close", () => {
+    if (!res.writableEnded) {
+      console.log(
+        `[CONNECTION CLOSED] ${req.method} ${req.originalUrl}`
+      );
+    }
+  });
+
+  next();
+});
+
 
 app.disable("x-powered-by");
 
