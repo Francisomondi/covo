@@ -25,8 +25,15 @@ const upload = multer({
 });
 
 export const uploadMenuPdf = (req, res, next) => {
+  console.log("[UPLOAD 2] Multer started receiving file");
+
   upload.single("file")(req, res, (error) => {
     if (error) {
+      console.error("[UPLOAD ERROR] Multer:", {
+        message: error.message,
+        code: error.code,
+      });
+
       const message =
         error.code === "LIMIT_FILE_SIZE"
           ? "PDF must not exceed 50 MB."
@@ -37,6 +44,8 @@ export const uploadMenuPdf = (req, res, next) => {
         message,
       });
     }
+
+    console.log("[UPLOAD 2] Multer finished");
 
     if (!req.file) {
       return res.status(400).json({

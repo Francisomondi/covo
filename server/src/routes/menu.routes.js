@@ -21,8 +21,20 @@ router.get("/", getAdminMenus);
 
 router.post(
   "/",
+  (req, res, next) => {
+    console.log("[UPLOAD 1] POST route reached");
+    next();
+  },
   requireTrustedOrigin,
   uploadMenuPdf,
+  (req, res, next) => {
+    console.log("[UPLOAD 3] Multer completed:", {
+      filename: req.file?.originalname,
+      size: req.file?.size,
+      mimetype: req.file?.mimetype,
+    });
+    next();
+  },
   uploadMenu
 );
 
