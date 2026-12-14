@@ -184,7 +184,6 @@ const AdminDashboard = () => {
         error.message ||
         "Menu upload failed. Please try again."
       );
-    }
     } finally {
       setSubmitting(false);
     }
