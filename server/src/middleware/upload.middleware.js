@@ -6,7 +6,7 @@ const upload = multer({
   storage,
 
  limits: {
-  fileSize: 15 * 1024 * 1024,
+  fileSize: 50 * 1024 * 1024,
   files: 1,
 },
   fileFilter: (req, file, callback) => {
@@ -29,7 +29,7 @@ export const uploadMenuPdf = (req, res, next) => {
     if (error) {
       const message =
         error.code === "LIMIT_FILE_SIZE"
-          ? "PDF must not exceed 15 MB."
+          ? "PDF must not exceed 50 MB."
           : error.message;
 
       return res.status(400).json({
