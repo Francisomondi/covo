@@ -21,6 +21,7 @@ import {
 
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+const MAX_PDF_SIZE = 50 * 1024 * 1024;
 
 import {
   getAdminMenus,
@@ -134,10 +135,10 @@ const AdminDashboard = () => {
       return;
     }
 
-    if (file.size > 15 * 1024 * 1024) {
-      setError("The PDF must not exceed 15 MB.");
-      return;
-    }
+  if (file.size > MAX_PDF_SIZE) {
+    setError("The PDF must not exceed 50 MB.");
+    return;
+  }
 
     const existingMenu = menus.find(
       (menu) => menu.category === category
@@ -458,11 +459,11 @@ const AdminDashboard = () => {
                   required
                 />
 
-                <p>
-                  {file
-                    ? file.name
-                    : "Choose a PDF file (maximum 15 MB)"}
-                </p>
+              <p>
+                {file
+                  ? `${file.name} (${formatFileSize(file.size)})`
+                  : "Choose a PDF file (maximum 50 MB)"}
+              </p>
               </div>
             </div>
 
