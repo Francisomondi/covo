@@ -82,20 +82,53 @@ const PublicMenuPage = () => {
     loadMenus();
   }, [loadMenus]);
 
- const openMenu = async (menu) => {
+const openMenu = async (menu) => {
+  // Open a blank tab immediately while the click is still active.
+  const newTab = window.open("about:blank", "_blank");
+
+  if (!newTab) {
+    setError(
+      "Your browser blocked the menu window. Please allow pop-ups and try again."
+    );
+    return;
+  }
+
   try {
+    newTab.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Opening COVO NBO Menu...</title>
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <style>
+            body {
+              margin: 0;
+              min-height: 100vh;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              background: #071b12;
+              color: white;
+              font-family: Arial, sans-serif;
+            }
+          </style>
+        </head>
+        <body>
+          <p>Opening your COVO NBO menu...</p>
+        </body>
+      </html>
+    `);
+
     const response = await getPublicMenuPreview(menu.id);
 
     if (!response.previewUrl) {
       throw new Error("Preview link unavailable.");
     }
 
-    window.open(
-      response.previewUrl,
-      "_blank",
-      "noopener,noreferrer"
-    );
+    newTab.location.replace(response.previewUrl);
   } catch (err) {
+    newTab.close();
+
     setError(
       err.response?.data?.message ||
         "Unable to open this menu. Please try again."
