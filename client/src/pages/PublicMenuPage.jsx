@@ -1,14 +1,13 @@
 
 import { useCallback, useEffect, useState } from "react";
+
 import {
   Utensils,
   GlassWater,
   Martini,
   Wine,
   Flame,
-  ArrowLeft,
   RefreshCw,
-  X,
   FileText,
   LoaderCircle,
   AlertCircle,
@@ -58,11 +57,7 @@ const PublicMenuPage = () => {
   const [menus, setMenus] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
-  const [selectedMenu, setSelectedMenu] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState("");
-  const [previewLoading, setPreviewLoading] = useState(false);
-  const [previewError, setPreviewError] = useState("");
+  const [openingCategory, setOpeningCategory] = useState("");
 
   const loadMenus = useCallback(async () => {
     setLoading(true);
@@ -86,10 +81,18 @@ const PublicMenuPage = () => {
   }, [loadMenus]);
 
   const openMenu = async (menu) => {
-    setSelectedMenu(menu);
-    setPreviewUrl("");
-    setPreviewError("");
-    setPreviewLoading(true);
+    // Open the browser tab immediately to avoid popup blocking.
+    const newTab = window.open("about:blank", "_blank");
+
+    if (!newTab) {
+      setError(
+        "Your browser blocked the menu window. Please allow pop-ups and try again."
+      );
+      return;
+    }
+
+    setOpeningCategory(menu.category);
+    setError("");
 
     try {
       const response = await getPublicMenuPreview(menu.id);
@@ -98,21 +101,18 @@ const PublicMenuPage = () => {
         throw new Error("Preview link unavailable.");
       }
 
-      setPreviewUrl(response.previewUrl);
+      // Navigate directly to the signed PDF URL.
+      newTab.location.replace(response.previewUrl);
     } catch (err) {
-      setPreviewError(
+      newTab.close();
+
+      setError(
         err.response?.data?.message ||
           "Unable to open this menu. Please try again."
       );
     } finally {
-      setPreviewLoading(false);
+      setOpeningCategory("");
     }
-  };
-
-  const closeMenu = () => {
-    setSelectedMenu(null);
-    setPreviewUrl("");
-    setPreviewError("");
   };
 
   const getMenuForCategory = (category) =>
@@ -167,6 +167,7 @@ const PublicMenuPage = () => {
               <span className="public-eyebrow">
                 FIND YOUR FAVOURITE
               </span>
+
               <h2>Menu categories</h2>
               <p>Choose what you would like to explore.</p>
             </div>
@@ -205,6 +206,8 @@ const PublicMenuPage = () => {
               {CATEGORIES.map((category) => {
                 const menu = getMenuForCategory(category.value);
                 const Icon = category.icon;
+                const isOpening =
+                  openingCategory === category.value;
 
                 return (
                   <button
@@ -213,12 +216,19 @@ const PublicMenuPage = () => {
                     className={`public-category-card ${
                       menu ? "has-menu" : "no-menu"
                     }`}
-                    disabled={!menu}
+                    disabled={!menu || Boolean(openingCategory)}
                     onClick={() => openMenu(menu)}
                   >
                     <div className="public-category-top">
                       <div className="public-category-icon">
-                        <Icon size={23} strokeWidth={1.8} />
+                        {isOpening ? (
+                          <LoaderCircle
+                            size={23}
+                            className="spin-icon"
+                          />
+                        ) : (
+                          <Icon size={23} strokeWidth={1.8} />
+                        )}
                       </div>
 
                       {menu ? (
@@ -240,7 +250,11 @@ const PublicMenuPage = () => {
 
                     <div className="public-category-footer">
                       <span>
-                        {menu ? "Explore menu" : "Not available yet"}
+                        {isOpening
+                          ? "Opening menu..."
+                          : menu
+                            ? "Explore menu"
+                            : "Not available yet"}
                       </span>
 
                       {menu && <ChevronRight size={18} />}
@@ -258,85 +272,6 @@ const PublicMenuPage = () => {
           <span>Good vibes. Great experiences.</span>
         </footer>
       </main>
-
-      {selectedMenu && (
-        <div
-          className="public-preview-overlay"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              closeMenu();
-            }
-          }}
-        >
-          <section
-            className="public-preview-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label={`${selectedMenu.title} menu`}
-          >
-            <header className="public-preview-header">
-              <button
-                type="button"
-                className="public-back-button"
-                onClick={closeMenu}
-              >
-                <ArrowLeft size={18} />
-                <span>All categories</span>
-              </button>
-
-              <button
-                type="button"
-                className="public-close-button"
-                onClick={closeMenu}
-                aria-label="Close menu"
-              >
-                <X size={20} />
-              </button>
-            </header>
-
-            <div className="public-preview-title">
-              <div className="public-preview-file-icon">
-                <FileText size={21} />
-              </div>
-
-              <div>
-                <h2>{selectedMenu.title}</h2>
-                <p>
-                  {selectedMenu.description || "Explore our menu"}
-                </p>
-              </div>
-            </div>
-
-            <div className="public-pdf-container">
-              {previewLoading ? (
-                <div className="public-menu-state">
-                  <LoaderCircle className="spin-icon" size={30} />
-                  <p>Opening your menu...</p>
-                </div>
-              ) : previewError ? (
-                <div className="public-menu-error">
-                  <AlertCircle size={22} />
-                  <p>{previewError}</p>
-
-                  <button
-                    type="button"
-                    onClick={() => openMenu(selectedMenu)}
-                  >
-                    Try again
-                  </button>
-                </div>
-              ) : previewUrl ? (
-                <iframe
-                  src={previewUrl}
-                  title={selectedMenu.title}
-                  className="public-pdf-frame"
-                />
-              ) : null}
-            </div>
-          </section>
-        </div>
-      )}
     </div>
   );
 };
