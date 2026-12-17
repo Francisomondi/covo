@@ -59,10 +59,7 @@ const PublicMenuPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [selectedMenu, setSelectedMenu] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState("");
-  const [previewLoading, setPreviewLoading] = useState(false);
-  const [previewError, setPreviewError] = useState("");
+
 
   const loadMenus = useCallback(async () => {
     setLoading(true);
@@ -85,35 +82,28 @@ const PublicMenuPage = () => {
     loadMenus();
   }, [loadMenus]);
 
-  const openMenu = async (menu) => {
-    setSelectedMenu(menu);
-    setPreviewUrl("");
-    setPreviewError("");
-    setPreviewLoading(true);
+ const openMenu = async (menu) => {
+  try {
+    const response = await getPublicMenuPreview(menu.id);
 
-    try {
-      const response = await getPublicMenuPreview(menu.id);
-
-      if (!response.previewUrl) {
-        throw new Error("Preview link unavailable.");
-      }
-
-      setPreviewUrl(response.previewUrl);
-    } catch (err) {
-      setPreviewError(
-        err.response?.data?.message ||
-          "Unable to open this menu. Please try again."
-      );
-    } finally {
-      setPreviewLoading(false);
+    if (!response.previewUrl) {
+      throw new Error("Preview link unavailable.");
     }
-  };
 
-  const closeMenu = () => {
-    setSelectedMenu(null);
-    setPreviewUrl("");
-    setPreviewError("");
-  };
+    window.open(
+      response.previewUrl,
+      "_blank",
+      "noopener,noreferrer"
+    );
+  } catch (err) {
+    setError(
+      err.response?.data?.message ||
+        "Unable to open this menu. Please try again."
+    );
+  }
+};
+
+
 
   const getMenuForCategory = (category) =>
     menus.find((menu) => menu.category === category);
@@ -259,84 +249,6 @@ const PublicMenuPage = () => {
         </footer>
       </main>
 
-      {selectedMenu && (
-        <div
-          className="public-preview-overlay"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              closeMenu();
-            }
-          }}
-        >
-          <section
-            className="public-preview-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label={`${selectedMenu.title} menu`}
-          >
-            <header className="public-preview-header">
-              <button
-                type="button"
-                className="public-back-button"
-                onClick={closeMenu}
-              >
-                <ArrowLeft size={18} />
-                <span>All categories</span>
-              </button>
-
-              <button
-                type="button"
-                className="public-close-button"
-                onClick={closeMenu}
-                aria-label="Close menu"
-              >
-                <X size={20} />
-              </button>
-            </header>
-
-            <div className="public-preview-title">
-              <div className="public-preview-file-icon">
-                <FileText size={21} />
-              </div>
-
-              <div>
-                <h2>{selectedMenu.title}</h2>
-                <p>
-                  {selectedMenu.description || "Explore our menu"}
-                </p>
-              </div>
-            </div>
-
-            <div className="public-pdf-container">
-              {previewLoading ? (
-                <div className="public-menu-state">
-                  <LoaderCircle className="spin-icon" size={30} />
-                  <p>Opening your menu...</p>
-                </div>
-              ) : previewError ? (
-                <div className="public-menu-error">
-                  <AlertCircle size={22} />
-                  <p>{previewError}</p>
-
-                  <button
-                    type="button"
-                    onClick={() => openMenu(selectedMenu)}
-                  >
-                    Try again
-                  </button>
-                </div>
-              ) : previewUrl ? (
-                <iframe
-                  src={previewUrl}
-                  title={selectedMenu.title}
-                  className="public-pdf-frame"
-                />
-              ) : null}
-            </div>
-          </section>
-        </div>
-      )}
     </div>
   );
 };
