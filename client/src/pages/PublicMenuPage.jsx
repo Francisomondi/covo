@@ -59,7 +59,10 @@ const PublicMenuPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-
+  const [selectedMenu, setSelectedMenu] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState("");
 
   const loadMenus = useCallback(async () => {
     setLoading(true);
@@ -82,61 +85,35 @@ const PublicMenuPage = () => {
     loadMenus();
   }, [loadMenus]);
 
-const openMenu = async (menu) => {
-  // Open a blank tab immediately while the click is still active.
-  const newTab = window.open("about:blank", "_blank");
+  const openMenu = async (menu) => {
+    setSelectedMenu(menu);
+    setPreviewUrl("");
+    setPreviewError("");
+    setPreviewLoading(true);
 
-  if (!newTab) {
-    setError(
-      "Your browser blocked the menu window. Please allow pop-ups and try again."
-    );
-    return;
-  }
+    try {
+      const response = await getPublicMenuPreview(menu.id);
 
-  try {
-    newTab.document.write(`
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>Opening COVO NBO Menu...</title>
-          <meta name="viewport" content="width=device-width, initial-scale=1">
-          <style>
-            body {
-              margin: 0;
-              min-height: 100vh;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              background: #071b12;
-              color: white;
-              font-family: Arial, sans-serif;
-            }
-          </style>
-        </head>
-        <body>
-          <p>Opening your COVO NBO menu...</p>
-        </body>
-      </html>
-    `);
+      if (!response.previewUrl) {
+        throw new Error("Preview link unavailable.");
+      }
 
-    const response = await getPublicMenuPreview(menu.id);
-
-    if (!response.previewUrl) {
-      throw new Error("Preview link unavailable.");
+      setPreviewUrl(response.previewUrl);
+    } catch (err) {
+      setPreviewError(
+        err.response?.data?.message ||
+          "Unable to open this menu. Please try again."
+      );
+    } finally {
+      setPreviewLoading(false);
     }
+  };
 
-    newTab.location.replace(response.previewUrl);
-  } catch (err) {
-    newTab.close();
-
-    setError(
-      err.response?.data?.message ||
-        "Unable to open this menu. Please try again."
-    );
-  }
-};
-
-
+  const closeMenu = () => {
+    setSelectedMenu(null);
+    setPreviewUrl("");
+    setPreviewError("");
+  };
 
   const getMenuForCategory = (category) =>
     menus.find((menu) => menu.category === category);
@@ -282,6 +259,84 @@ const openMenu = async (menu) => {
         </footer>
       </main>
 
+      {selectedMenu && (
+        <div
+          className="public-preview-overlay"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              closeMenu();
+            }
+          }}
+        >
+          <section
+            className="public-preview-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${selectedMenu.title} menu`}
+          >
+            <header className="public-preview-header">
+              <button
+                type="button"
+                className="public-back-button"
+                onClick={closeMenu}
+              >
+                <ArrowLeft size={18} />
+                <span>All categories</span>
+              </button>
+
+              <button
+                type="button"
+                className="public-close-button"
+                onClick={closeMenu}
+                aria-label="Close menu"
+              >
+                <X size={20} />
+              </button>
+            </header>
+
+            <div className="public-preview-title">
+              <div className="public-preview-file-icon">
+                <FileText size={21} />
+              </div>
+
+              <div>
+                <h2>{selectedMenu.title}</h2>
+                <p>
+                  {selectedMenu.description || "Explore our menu"}
+                </p>
+              </div>
+            </div>
+
+            <div className="public-pdf-container">
+              {previewLoading ? (
+                <div className="public-menu-state">
+                  <LoaderCircle className="spin-icon" size={30} />
+                  <p>Opening your menu...</p>
+                </div>
+              ) : previewError ? (
+                <div className="public-menu-error">
+                  <AlertCircle size={22} />
+                  <p>{previewError}</p>
+
+                  <button
+                    type="button"
+                    onClick={() => openMenu(selectedMenu)}
+                  >
+                    Try again
+                  </button>
+                </div>
+              ) : previewUrl ? (
+                <iframe
+                  src={previewUrl}
+                  title={selectedMenu.title}
+                  className="public-pdf-frame"
+                />
+              ) : null}
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 };
